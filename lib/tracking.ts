@@ -1,8 +1,12 @@
 "use client";
 
+import { useMemo, useSyncExternalStore } from "react";
 import type { TrialSnapshot, TrialChange } from "@/lib/trialDiff";
 
 const STORAGE_KEY = "trial-compass:tracked-trials";
+// localStorage only fires "storage" events in OTHER tabs, so writes in this tab announce
+// themselves with this event to keep components in sync.
+const CHANGE_EVENT = "trial-compass:tracked-trials-changed";
 
 export type ChangeFeedEntry = {
   checkedAt: string;
@@ -21,19 +25,44 @@ function isBrowser(): boolean {
   return typeof window !== "undefined";
 }
 
-export function getTrackedTrials(): TrackedTrial[] {
-  if (!isBrowser()) return [];
+function parseTrackedTrials(raw: string | null): TrackedTrial[] {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
     return raw ? (JSON.parse(raw) as TrackedTrial[]) : [];
   } catch {
     return [];
   }
 }
 
+export function getTrackedTrials(): TrackedTrial[] {
+  if (!isBrowser()) return [];
+  return parseTrackedTrials(window.localStorage.getItem(STORAGE_KEY));
+}
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(CHANGE_EVENT, onChange);
+  };
+}
+
+// React hook: the tracked trials, kept in sync with localStorage. The snapshot is the raw
+// string (stable between reads, unlike a freshly parsed array); the server snapshot is null
+// because localStorage doesn't exist there, so the first render matches the server's HTML.
+export function useTrackedTrials(): TrackedTrial[] {
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => window.localStorage.getItem(STORAGE_KEY),
+    () => null
+  );
+  return useMemo(() => parseTrackedTrials(raw), [raw]);
+}
+
 function saveTrackedTrials(items: TrackedTrial[]): void {
   if (!isBrowser()) return;
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 export function isTracked(nctId: string): boolean {

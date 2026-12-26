@@ -9,7 +9,7 @@ const EXAMPLES = ["Pancreatic cancer", "ALS", "Cystic fibrosis", "Multiple scler
 const STEPS = [
   {
     title: "Describe yourself",
-    body: "Age, diagnosis, stage, past treatments — in your own words.",
+    body: "Age, diagnosis, stage, past treatments, in your own words.",
     icon: "M4 6h16M4 12h10M4 18h7",
   },
   {
@@ -92,7 +92,7 @@ export default function Home() {
               Free · Plain language · Cites its sources
             </span>
             <h1 className="text-4xl font-semibold leading-tight tracking-tight text-teal-950 sm:text-5xl dark:text-teal-50">
-              Find clinical trials you actually qualify for — and see why.
+              Find clinical trials you actually qualify for, and see why.
             </h1>
             <p className="max-w-xl text-lg text-teal-900/70 dark:text-teal-200/70">
               See every active trial and recently approved treatment for a condition, in plain

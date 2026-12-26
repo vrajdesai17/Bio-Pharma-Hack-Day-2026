@@ -119,7 +119,7 @@ export default async function LandscapePage({
           Recently FDA-approved treatments
         </h2>
         <p className="mt-0.5 text-xs text-teal-900/40 dark:text-teal-300/40">
-          Genuine new approvals from FDA&apos;s own novel drug approvals list, last two years —
+          Genuine new approvals from FDA&apos;s own novel drug approvals list, last two years,
           not a label-update proxy.
         </p>
         {novelApprovals.length === 0 ? (

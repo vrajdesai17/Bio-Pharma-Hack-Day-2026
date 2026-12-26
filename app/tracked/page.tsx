@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import type { TrialSnapshot, TrialChange } from "@/lib/trialDiff";
-import { getTrackedTrials, untrackTrial, recordCheck, type TrackedTrial, type ChangeFeedEntry } from "@/lib/tracking";
+import { useTrackedTrials, untrackTrial, recordCheck, type TrackedTrial, type ChangeFeedEntry } from "@/lib/tracking";
 import { HelpLink } from "@/components/HelpLink";
 
 function buildSimulatedSnapshot(current: TrialSnapshot): TrialSnapshot {
@@ -39,13 +39,9 @@ function formatChangeType(change: TrialChange): string {
 }
 
 export default function TrackedPage() {
-  const [items, setItems] = useState<TrackedTrial[]>([]);
+  const items = useTrackedTrials();
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [checkError, setCheckError] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    setItems(getTrackedTrials());
-  }, []);
 
   async function runCheck(item: TrackedTrial, simulated: boolean) {
     setBusy((prev) => ({ ...prev, [item.nctId]: true }));
@@ -67,7 +63,6 @@ export default function TrackedPage() {
 
       const entry: ChangeFeedEntry = { checkedAt: new Date().toISOString(), changes: data.changes, simulated };
       recordCheck(item.nctId, data.snapshot, entry);
-      setItems(getTrackedTrials());
     } catch {
       setCheckError((prev) => ({ ...prev, [item.nctId]: "Something went wrong checking for updates. Try again." }));
     } finally {
@@ -77,7 +72,6 @@ export default function TrackedPage() {
 
   function handleUntrack(nctId: string) {
     untrackTrial(nctId);
-    setItems(getTrackedTrials());
   }
 
   return (
@@ -94,7 +88,7 @@ export default function TrackedPage() {
         Tracked trials
       </h1>
       <p className="mt-2 flex items-center gap-1 text-teal-900/60 dark:text-teal-200/60">
-        Trial Compass doesn&apos;t just show you trials today — check back here to see what&apos;s
+        Trial Compass doesn&apos;t just show you trials today. Check back here to see what&apos;s
         changed since you last looked. Tracking is stored in this browser only.
         <HelpLink entry="howTrackingWorks" />
       </p>
@@ -151,7 +145,7 @@ export default function TrackedPage() {
 
             {item.history.length === 0 ? (
               <p className="mt-3 text-xs text-teal-900/40 dark:text-teal-300/40">
-                No changes detected yet — check back later, or use fast-forward to see how this
+                No changes detected yet. Check back later, or use fast-forward to see how this
                 works.
               </p>
             ) : (

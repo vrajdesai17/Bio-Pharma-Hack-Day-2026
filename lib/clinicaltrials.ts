@@ -22,7 +22,27 @@ export type Trial = {
   url: string;
 };
 
-function parseStudy(study: Record<string, any>): Trial {
+// The parts of a ClinicalTrials.gov v2 study record this app reads. Every field is optional
+// because the API omits modules and fields freely; parseStudy fills in defaults.
+type DateStruct = { date?: string };
+type RawStudy = {
+  protocolSection?: {
+    identificationModule?: { nctId?: string; briefTitle?: string };
+    statusModule?: {
+      overallStatus?: string;
+      startDateStruct?: DateStruct;
+      primaryCompletionDateStruct?: DateStruct;
+      lastUpdatePostDateStruct?: DateStruct;
+    };
+    designModule?: { phases?: string[]; enrollmentInfo?: { count?: number } };
+    conditionsModule?: { conditions?: string[] };
+    descriptionModule?: { briefSummary?: string };
+    eligibilityModule?: { eligibilityCriteria?: string };
+    contactsLocationsModule?: { locations?: { city?: string; state?: string; country?: string }[] };
+  };
+};
+
+function parseStudy(study: RawStudy): Trial {
   const section = study.protocolSection ?? {};
   const id = section.identificationModule ?? {};
   const status = section.statusModule ?? {};

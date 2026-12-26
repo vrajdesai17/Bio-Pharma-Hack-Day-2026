@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FAQ_ENTRIES, HOW_IT_WORKS_SECTION, FAQ_SECTION, RESOURCES } from "@/lib/faq";
 
 export const metadata = {
-  title: "Help & FAQ — Trial Compass",
+  title: "Help & FAQ | Trial Compass",
 };
 
 function EntryList({ ids }: { ids: (keyof typeof FAQ_ENTRIES)[] }) {
@@ -72,8 +72,8 @@ export default function HelpPage() {
       </section>
 
       <p className="text-xs text-teal-900/40 dark:text-teal-300/40">
-        Trial Compass is an informational tool, not medical advice. It does not decide eligibility
-        — only a trial&apos;s own study team can do that.
+        Trial Compass is an informational tool, not medical advice. It does not decide eligibility.
+        Only a trial&apos;s own study team can do that.
       </p>
     </div>
   );

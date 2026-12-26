@@ -12,34 +12,34 @@ export const FAQ_ENTRIES = {
     id: "how-search-works",
     question: "How does search work?",
     answer:
-      "Search pulls live data straight from ClinicalTrials.gov's own public API — every trial, " +
+      "Search pulls live data straight from ClinicalTrials.gov's own public API. Every trial, " +
       "phase, and status you see is fetched in real time on each visit, not a stored copy.",
   },
   howProfileCreated: {
     id: "how-profile-created",
     question: "How is my patient profile created?",
     answer:
-      "When you describe yourself in your own words, an LLM extracts a structured profile — age, " +
+      "When you describe yourself in your own words, an LLM extracts a structured profile: age, " +
       "diagnosis, stage, prior treatments, biomarkers, comorbidities, location. It's instructed to " +
       "record only what you actually said, including explicit statements that something is absent " +
-      "(e.g. \"no prior chemo\") — never to guess or infer anything you didn't state.",
+      "(e.g. \"no prior chemo\"), never to guess or infer anything you didn't state.",
   },
   howForAgainstJudgeWorks: {
     id: "how-for-against-judge-works",
     question: "How do FOR / AGAINST / JUDGE work?",
     answer:
-      "For each trial, two independent AI agents build opposing cases from the same facts — one " +
-      "arguing why you qualify (FOR), one arguing why you might not (AGAINST) — without seeing " +
+      "For each trial, two independent AI agents build opposing cases from the same facts, one " +
+      "arguing why you qualify (FOR) and one arguing why you might not (AGAINST), without seeing " +
       "each other's argument. A third Judge agent then reviews both against the trial's real " +
       "eligibility criteria and your profile, breaks the criteria into individual checkable items, " +
       "and reaches a final verdict. The Judge is explicitly told not to just average the two " +
-      "arguments — either one may be wrong or overstated.",
+      "arguments, since either one may be wrong or overstated.",
   },
   whatConfidenceMeans: {
     id: "what-confidence-means",
     question: "What does the confidence score mean?",
     answer:
-      "Confidence reflects how sure the assessment is in itself — not your odds of getting into " +
+      "Confidence reflects how sure the assessment is in itself, not your odds of getting into " +
       "the trial or a treatment working for you. It starts as the Judge's own self-reported number, " +
       "then code constrains it: an UNKNOWN verdict is capped at 40%, an eligibility quote that " +
       "can't be verified against the trial's real text caps confidence at 50%, and a PASS verdict " +
@@ -50,7 +50,7 @@ export const FAQ_ENTRIES = {
     id: "why-unknown",
     question: "Why does Trial Compass say UNKNOWN?",
     answer:
-      "UNKNOWN means there isn't enough information to reach a confident PASS or FAIL — either your " +
+      "UNKNOWN means there isn't enough information to reach a confident PASS or FAIL. Either your " +
       "description didn't cover a fact the trial needs to check, or you haven't confirmed the basic " +
       "condition the trial treats. It is not a rejection. Trial Compass never treats \"you didn't " +
       "mention it\" as evidence that you don't have it.",
@@ -63,7 +63,7 @@ export const FAQ_ENTRIES = {
       "enrollment target, and key dates is saved in your browser (not a server account). \"Check " +
       "for updates\" re-fetches the trial and compares it against your saved snapshot using " +
       "deterministic code, never an AI guess, to detect what changed. An AI is only used to turn a " +
-      "genuine eligibility-text change into a plain-language summary — every other change type " +
+      "genuine eligibility-text change into a plain-language summary. Every other change type " +
       "(status, location, dates, enrollment) is described with a fixed, factual template.",
   },
   howSourcesShown: {
@@ -87,7 +87,7 @@ export const FAQ_ENTRIES = {
     answer:
       "Phase 1 tests safety and dosage in a small group. Phase 2 tests effectiveness in a larger " +
       "group while still watching for safety issues. Phase 3 compares the treatment against " +
-      "current standard care in a large group — often the step before FDA approval. Phase 4 " +
+      "current standard care in a large group, often the step before FDA approval. Phase 4 " +
       "happens after approval, monitoring long-term effects in the general population.",
   },
   whatDoesRecruitingMean: {
@@ -102,7 +102,7 @@ export const FAQ_ENTRIES = {
     id: "what-does-terminated-mean",
     question: "What does \"Terminated\" mean?",
     answer:
-      "The trial was stopped before completion — for reasons that can include safety concerns, " +
+      "The trial was stopped before completion, for reasons that can include safety concerns, " +
       "funding, or low enrollment. It does not automatically mean the treatment failed.",
   },
   inclusionExclusionCriteria: {
@@ -117,7 +117,7 @@ export const FAQ_ENTRIES = {
     id: "is-confidence-my-chance",
     question: "Is the confidence score my chance of getting into the trial?",
     answer:
-      "No. It reflects how confident the assessment is in its own eligibility read — not your " +
+      "No. It reflects how confident the assessment is in its own eligibility read, not your " +
       "probability of being accepted, or of a treatment working. Actual enrollment depends on a " +
       "formal screening process run by the trial's own study team.",
   },
@@ -127,7 +127,7 @@ export const FAQ_ENTRIES = {
     answer:
       "No. Only a trial's own study team can determine actual eligibility, through their formal " +
       "screening process. This tool is meant to help you understand your options and prepare " +
-      "informed questions — not to replace that process.",
+      "informed questions, not to replace that process.",
   },
   whereDataComesFrom: {
     id: "where-data-comes-from",
@@ -135,7 +135,7 @@ export const FAQ_ENTRIES = {
     answer:
       "Trial listings and eligibility criteria come from ClinicalTrials.gov's public API. Drug " +
       "approval information comes from openFDA and FDA's own Novel Drug Approvals list. None of " +
-      "this source text is edited or summarized by AI before being shown — only the interpretation " +
+      "this source text is edited or summarized by AI before being shown. Only the interpretation " +
       "(verdicts, explanations) is AI-generated, and it's always tied back to the real source.",
   },
   howCurrentIsData: {
@@ -143,7 +143,7 @@ export const FAQ_ENTRIES = {
     question: "How current is the information?",
     answer:
       "Data is fetched live from the source on each visit (cached briefly, up to an hour, to avoid " +
-      "overloading the public APIs) — it reflects what's currently posted on ClinicalTrials.gov and " +
+      "overloading the public APIs). It reflects what's currently posted on ClinicalTrials.gov and " +
       "openFDA, not a static snapshot from whenever this tool was built.",
   },
 } as const;
@@ -180,7 +180,7 @@ export const RESOURCES: ResourceLink[] = [
   {
     label: "ClinicalTrials.gov",
     url: "https://clinicaltrials.gov/",
-    description: "The official U.S. registry of clinical studies — the source of every trial shown here.",
+    description: "The official U.S. registry of clinical studies, and the source of every trial shown here.",
   },
   {
     label: "Learn About Studies (ClinicalTrials.gov)",
@@ -188,19 +188,19 @@ export const RESOURCES: ResourceLink[] = [
     description: "ClinicalTrials.gov's own guide to how studies work and what to consider before joining one.",
   },
   {
-    label: "NIH — Clinical Research Trials and You",
+    label: "NIH: Clinical Research Trials and You",
     url: "https://www.nih.gov/health-information/nih-clinical-research-trials-you",
     description: "The National Institutes of Health's patient-facing guide to clinical research.",
   },
   {
-    label: "NCI — Cancer Clinical Trials",
+    label: "NCI: Cancer Clinical Trials",
     url: "https://www.cancer.gov/research/participate/clinical-trials",
     description: "The National Cancer Institute's guide specifically for cancer clinical trials.",
   },
   {
     label: "openFDA",
     url: "https://open.fda.gov/",
-    description: "FDA's open data platform — the source of the drug label and approval data shown here.",
+    description: "FDA's open data platform, and the source of the drug label and approval data shown here.",
   },
   {
     label: "U.S. Food and Drug Administration",

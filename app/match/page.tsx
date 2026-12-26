@@ -75,6 +75,9 @@ function MatchForm() {
   const [eligibility, setEligibility] = useState<{ results: EligibilityResult[]; trialsConsidered: number } | null>(
     null
   );
+  // When the current results arrived. Date filters ("updated recently", "started recently")
+  // measure from this fixed time, so re-renders don't shift the cutoff.
+  const [resultsAt, setResultsAt] = useState(0);
   const [eligibilityLoading, setEligibilityLoading] = useState(false);
   const [eligibilityError, setEligibilityError] = useState<string | null>(null);
   const [expandedTrials, setExpandedTrials] = useState<Set<string>>(new Set());
@@ -158,6 +161,7 @@ function MatchForm() {
       });
       if (!res.ok) throw new Error();
       setEligibility(await res.json());
+      setResultsAt(Date.now());
     } catch {
       setEligibilityError("Something went wrong checking trial eligibility. Try again.");
     } finally {
@@ -185,13 +189,13 @@ function MatchForm() {
       </h1>
       <p className="mt-2 text-teal-900/60 dark:text-teal-200/60">
         Describe yourself in your own words. We&apos;ll check what you say against the actual
-        eligibility criteria of real trials — and show you exactly why each one matched or
+        eligibility criteria of real trials, and show you exactly why each one matched or
         didn&apos;t.
       </p>
 
       <p className="mt-4 rounded-xl border-l-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500 dark:bg-amber-950/30 dark:text-amber-200">
         This is AI-assisted information, not medical advice. Match results can be wrong or
-        incomplete — always confirm eligibility with your doctor or the trial&apos;s own study team
+        incomplete. Always confirm eligibility with your doctor or the trial&apos;s own study team
         before acting on anything shown here.
       </p>
 
@@ -241,8 +245,8 @@ function MatchForm() {
             className="resize-none rounded-xl border border-teal-200 bg-white px-4 py-2.5 text-base text-teal-950 outline-none focus:border-teal-400 focus:ring-4 focus:ring-teal-100 dark:border-teal-800/60 dark:bg-teal-950/40 dark:text-teal-50 dark:focus:ring-teal-900/50"
           />
           <span className="text-xs text-teal-900/40 dark:text-teal-300/40">
-            Age, diagnosis details, stage, prior treatments, and anything else you think matters —
-            plain language is fine.
+            Age, diagnosis details, stage, prior treatments, and anything else you think matters.
+            Plain language is fine.
           </span>
         </label>
 
@@ -266,7 +270,7 @@ function MatchForm() {
               </p>
               <p className="mt-2 text-sm text-teal-900/60 dark:text-teal-200/60">
                 No <code>OPENAI_API_KEY</code> is set, so the profile below is an empty
-                placeholder — the request path is wired up and ready, it just has nothing to call.
+                placeholder. The request path is wired up and ready, it just has nothing to call.
               </p>
             </>
           ) : (
@@ -309,16 +313,16 @@ function MatchForm() {
             Trial matches
           </h2>
           <p className="mt-0.5 text-xs text-teal-900/40 dark:text-teal-300/40">
-            Based on the {eligibility.trialsConsidered} recruiting trials for this condition — each
+            Based on the {eligibility.trialsConsidered} recruiting trials for this condition. Each was
             argued for and against by two independent agents, then judged against the trial&apos;s
-            own eligibility criteria. AI-generated — verify with your care team before acting on any
+            own eligibility criteria. AI-generated, so verify with your care team before acting on any
             result below. Confidence reflects how sure the judge is in <em>this assessment</em>, not
             the odds of enrolling or a treatment working.
           </p>
 
           {(() => {
             const patientLocation = result?.profile.location ?? null;
-            const filtered = applyTrialFilters(eligibility.results, filters, patientLocation, Date.now());
+            const filtered = applyTrialFilters(eligibility.results, filters, patientLocation, resultsAt);
             return (
               <>
                 <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-teal-100 bg-white/60 p-3 text-xs dark:border-teal-900/40 dark:bg-teal-950/20">
@@ -436,7 +440,7 @@ function MatchForm() {
                   </div>
                   {match.verdictAdjusted && (
                     <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">
-                      Adjusted from the judge&apos;s original verdict — it didn&apos;t logically
+                      Adjusted from the judge&apos;s original verdict because it didn&apos;t logically
                       follow from its own criterion-by-criterion breakdown below.
                     </p>
                   )}
@@ -482,7 +486,7 @@ function MatchForm() {
                       </button>
                     ))}
                     {langCache === "loading" && <span className="text-teal-900/40 dark:text-teal-300/40">Rewriting…</span>}
-                    {langCache === "error" && <span className="text-rose-600 dark:text-rose-400">Couldn&apos;t rewrite — showing original</span>}
+                    {langCache === "error" && <span className="text-rose-600 dark:text-rose-400">Couldn&apos;t rewrite, showing original</span>}
                   </div>
 
                   <blockquote className="mt-2 border-l-2 border-teal-200 pl-3 text-sm italic text-teal-900/60 dark:border-teal-800/60 dark:text-teal-200/60">
@@ -491,7 +495,7 @@ function MatchForm() {
                   {!match.citationVerified && (
                     <p className="mt-1.5 pl-3 text-xs text-rose-600 dark:text-rose-400">
                       Could not automatically verify this quote appears in the trial&apos;s
-                      criteria text — check the full criteria below before relying on it.
+                      criteria text. Check the full criteria below before relying on it.
                     </p>
                   )}
 
@@ -561,7 +565,7 @@ function MatchForm() {
                         <p className="text-xs text-teal-900/40 dark:text-teal-300/40">Checking what matters most…</p>
                       )}
                       {missingInfo === "error" && (
-                        <p className="text-xs text-rose-600 dark:text-rose-400">Couldn&apos;t load this — try again.</p>
+                        <p className="text-xs text-rose-600 dark:text-rose-400">Couldn&apos;t load this. Try again.</p>
                       )}
                       {Array.isArray(missingInfo) && missingInfo.length === 0 && (
                         <p className="text-xs text-teal-900/60 dark:text-teal-200/60">
@@ -577,9 +581,9 @@ function MatchForm() {
                             {missingInfo.map((item, i) => (
                               <li key={i} className="text-xs text-teal-950/70 dark:text-teal-200/70">
                                 <span className="font-medium text-teal-950/85 dark:text-teal-100/85">
-                                  {item.criterion}
+                                  {item.criterion}:
                                 </span>{" "}
-                                — {item.whyItMatters}
+                                {item.whyItMatters}
                               </li>
                             ))}
                           </ul>
