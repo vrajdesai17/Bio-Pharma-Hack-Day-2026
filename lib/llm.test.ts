@@ -18,7 +18,6 @@ describe("isCitationVerified", () => {
   it("accepts an exact quote from the criteria", () => {
     expect(isCitationVerified("Active brain metastases", ELIGIBILITY)).toBe(true);
   });
-
   it("ignores case differences", () => {
     expect(isCitationVerified("age 18 YEARS or older", ELIGIBILITY)).toBe(true);
   });
