@@ -5,6 +5,8 @@ import Link from "next/link";
 import type { TrialSnapshot, TrialChange } from "@/lib/trialDiff";
 import { useTrackedTrials, untrackTrial, recordCheck, type TrackedTrial, type ChangeFeedEntry } from "@/lib/tracking";
 import { HelpLink } from "@/components/HelpLink";
+import Image from "next/image";
+import laptop from "@/assets/photos/laptop.jpg";
 
 function buildSimulatedSnapshot(current: TrialSnapshot): TrialSnapshot {
   const nextStatus = current.status === "RECRUITING" ? "ACTIVE_NOT_RECRUITING" : "RECRUITING";
@@ -94,13 +96,31 @@ export default function TrackedPage() {
       </p>
 
       {items.length === 0 && (
-        <p className="mt-8 text-sm text-teal-900/60 dark:text-teal-200/60">
-          No trials tracked yet. Find a trial on the{" "}
-          <Link href="/match" className="text-teal-700 underline dark:text-teal-300">
-            match page
-          </Link>{" "}
-          and click &ldquo;Track this trial.&rdquo;
-        </p>
+        <div className="mt-8 grid animate-fade-up overflow-hidden rounded-3xl border border-teal-100 bg-white/70 shadow-sm motion-reduce:animate-none sm:grid-cols-2 dark:border-teal-900/40 dark:bg-teal-950/20">
+          <div className="relative h-48 sm:h-auto">
+            <Image
+              src={laptop}
+              alt="Someone typing on a laptop at a wooden desk, with a coffee mug and notebook"
+              fill
+              placeholder="blur"
+              sizes="(min-width: 640px) 384px, 100vw"
+              className="object-cover"
+            />
+          </div>
+          <div className="flex flex-col justify-center gap-3 p-6">
+            <h2 className="text-lg font-semibold text-teal-950 dark:text-teal-50">No trials tracked yet</h2>
+            <p className="text-sm text-teal-900/70 dark:text-teal-200/70">
+              Find a trial on the match page and click &ldquo;Track this trial.&rdquo; It&apos;ll show
+              up here, and you can check back any time to see what changed.
+            </p>
+            <Link
+              href="/match"
+              className="self-start rounded-full bg-teal-800 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-teal-900 hover:shadow-md active:scale-[0.97] dark:bg-teal-400 dark:text-teal-950 dark:hover:bg-teal-300"
+            >
+              Find trials to track →
+            </Link>
+          </div>
+        </div>
       )}
 
       <ul className="mt-8 flex flex-col gap-4">

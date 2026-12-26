@@ -1,6 +1,10 @@
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
+import { applyConfidenceGuardrails } from "./confidence";
+
+// Re-exported so existing imports (and the tests) keep working.
+export { applyConfidenceGuardrails };
 
 const OPENAI_MODEL = "gpt-5.4";
 
@@ -250,24 +254,6 @@ function reconcileVerdict(
   return { verdict: rawVerdict, adjusted: false };
 }
 
-// Code-enforced backstop for the calibration rules in JUDGE_SYSTEM_PROMPT — those are instructions
-// the model can still ignore on any given call. This runs regardless of what the model actually did.
-export function applyConfidenceGuardrails(
-  verdict: TrialMatch["verdict"],
-  rawConfidence: number,
-  citationVerified: boolean,
-  checkable: number,
-  total: number
-): number {
-  let confidence = Math.round(Math.max(0, Math.min(100, rawConfidence)));
-  if (verdict === "UNKNOWN") confidence = Math.min(confidence, 40);
-  if (!citationVerified) confidence = Math.min(confidence, 50);
-  // Low overall coverage only suppresses confidence for PASS, which needs most applicable criteria
-  // confirmed met. A FAIL needs only one verified, stated conflict — the other criteria become
-  // irrelevant once disqualified, so their being unchecked shouldn't cap confidence in the FAIL.
-  if (verdict === "PASS" && total > 0 && checkable / total < 0.5) confidence = Math.min(confidence, 50);
-  return confidence;
-}
 
 export async function evaluateTrialMatch(
   profile: PatientProfile,

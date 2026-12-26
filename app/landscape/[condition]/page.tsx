@@ -3,6 +3,8 @@ import { fetchTrials, fetchTrialStats, STATUSES } from "@/lib/clinicaltrials";
 import { fetchRecentLabels } from "@/lib/openfda";
 import { fetchRecentNovelApprovals } from "@/lib/novelApprovals";
 import { TrialExplorer } from "@/components/landscape/TrialExplorer";
+import { PhotoBanner } from "@/components/PhotoBanner";
+import parkWalk from "@/assets/photos/park-walk.jpg";
 
 const STATUS_META: Record<(typeof STATUSES)[number], { label: string; color: string }> = {
   RECRUITING: { label: "Recruiting", color: "#059669" },
@@ -42,20 +44,25 @@ export default async function LandscapePage({
           Help
         </Link>
       </div>
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-teal-950 dark:text-teal-50">
-            {decoded}
-          </h1>
-          <p className="mt-1 text-teal-900/60 dark:text-teal-200/60">Treatment landscape overview</p>
+      <PhotoBanner
+        image={parkWalk}
+        alt="People walking along a sunny path in a park"
+        className="mt-4 h-60 sm:h-64"
+        priority
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm text-teal-100/90">Treatment landscape overview</p>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{decoded}</h1>
+          </div>
+          <Link
+            href={`/match?condition=${encodeURIComponent(decoded)}`}
+            className="shrink-0 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-teal-900 shadow-sm transition-all hover:bg-teal-50 hover:shadow-md active:scale-[0.97]"
+          >
+            Find trials that match you →
+          </Link>
         </div>
-        <Link
-          href={`/match?condition=${encodeURIComponent(decoded)}`}
-          className="shrink-0 rounded-full bg-teal-800 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-teal-900 hover:shadow-md active:scale-[0.97] dark:bg-teal-400 dark:text-teal-950 dark:hover:bg-teal-300"
-        >
-          Find trials that match you →
-        </Link>
-      </div>
+      </PhotoBanner>
 
       {/* Stat tiles */}
       <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">

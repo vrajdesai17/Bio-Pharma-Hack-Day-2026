@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
+import friendsCoffee from "@/assets/photos/friends-coffee.jpg";
+import laptop from "@/assets/photos/laptop.jpg";
 
 const EXAMPLES = ["Pancreatic cancer", "ALS", "Cystic fibrosis", "Multiple sclerosis"];
 
@@ -190,26 +193,68 @@ export default function Home() {
           </div>
         </section>
 
-        {/* two paths */}
-        <section className="grid gap-4 pb-16 sm:grid-cols-2">
-          <PathCard
-            href="/match"
-            title="Check if I qualify"
-            body="Describe your situation and get a verdict for each trial, with the exact criteria behind it."
-            cta="Find my matches"
-            icon="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
-          />
-          <PathCard
-            href="/tracked"
-            title="Track trials over time"
-            body="Save trials you care about and come back to see what changed, like new eligibility criteria or status."
-            cta="View tracked trials"
-            icon="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"
-          />
+        {/* photo + message */}
+        <section className="grid items-center gap-8 pb-16 md:grid-cols-2">
+          <div className="relative h-72 overflow-hidden rounded-3xl shadow-lg shadow-teal-900/10 sm:h-80">
+            <Image
+              src={friendsCoffee}
+              alt="Two friends laughing together over coffee at an outdoor cafe"
+              fill
+              placeholder="blur"
+              sizes="(min-width: 768px) 560px, 100vw"
+              className="object-cover transition-transform duration-700 hover:scale-105 motion-reduce:transition-none"
+            />
+          </div>
+          <div className="flex flex-col gap-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-teal-950 sm:text-3xl dark:text-teal-50">
+              Answers you can actually talk through
+            </h2>
+            <p className="text-teal-900/70 dark:text-teal-200/70">
+              Trial listings are written for researchers. Trial Compass turns them into plain
+              language and shows the exact criteria behind every verdict, so you can walk into a
+              conversation with your doctor, or the people close to you, already knowing what to ask.
+            </p>
+            <Link
+              href="/match"
+              className="self-start rounded-full bg-teal-800 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-teal-900 hover:shadow-md active:scale-[0.97] dark:bg-teal-400 dark:text-teal-950 dark:hover:bg-teal-300"
+            >
+              Check if I qualify →
+            </Link>
+          </div>
+        </section>
+
+        {/* tracked trials: text left, photo right (mirrors the section above) */}
+        <section className="grid items-center gap-8 pb-16 md:grid-cols-2">
+          <div className="relative h-72 overflow-hidden rounded-3xl shadow-lg shadow-teal-900/10 sm:h-80 md:order-2">
+            <Image
+              src={laptop}
+              alt="Someone typing on a laptop at a wooden desk, with a coffee mug and notebook"
+              fill
+              placeholder="blur"
+              sizes="(min-width: 768px) 560px, 100vw"
+              className="object-cover transition-transform duration-700 hover:scale-105 motion-reduce:transition-none"
+            />
+          </div>
+          <div className="flex flex-col gap-4 md:order-1">
+            <h2 className="text-2xl font-semibold tracking-tight text-teal-950 sm:text-3xl dark:text-teal-50">
+              Keep an eye on the trials you care about
+            </h2>
+            <p className="text-teal-900/70 dark:text-teal-200/70">
+              Trials change: they open and close to new patients, add locations, and update who can
+              join. Save the ones that matter to you, and Trial Compass shows you exactly what changed
+              the next time you check, with eligibility changes explained in plain language.
+            </p>
+            <Link
+              href="/tracked"
+              className="self-start rounded-full border border-teal-300 bg-white/70 px-5 py-2.5 text-sm font-medium text-teal-800 shadow-sm transition-all hover:border-teal-500 hover:bg-teal-50 hover:shadow-md active:scale-[0.97] dark:border-teal-700 dark:bg-teal-950/40 dark:text-teal-200 dark:hover:bg-teal-900/40"
+            >
+              View tracked trials →
+            </Link>
+          </div>
         </section>
 
         {/* how it works */}
-        <section className="pb-16">
+        <section id="how-matching-works" className="scroll-mt-8 pb-16">
           <h2 className="text-2xl font-semibold tracking-tight text-teal-950 dark:text-teal-50">How matching works</h2>
           <p className="mt-2 max-w-2xl text-teal-900/70 dark:text-teal-200/70">
             An AI answer you can&apos;t check isn&apos;t much use for a decision this serious, so every
@@ -256,35 +301,5 @@ export default function Home() {
         </section>
       </main>
     </div>
-  );
-}
-
-function PathCard({
-  href,
-  title,
-  body,
-  cta,
-  icon,
-}: {
-  href: string;
-  title: string;
-  body: string;
-  cta: string;
-  icon: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="group flex flex-col gap-3 rounded-2xl border border-teal-100 bg-white/70 p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-teal-300 hover:shadow-lg motion-reduce:transition-none dark:border-teal-900/40 dark:bg-teal-950/20 dark:hover:border-teal-700"
-    >
-      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-800 text-white dark:bg-teal-400 dark:text-teal-950">
-        <Icon d={icon} />
-      </span>
-      <h2 className="text-lg font-semibold text-teal-950 dark:text-teal-50">{title}</h2>
-      <p className="text-sm text-teal-900/70 dark:text-teal-200/70">{body}</p>
-      <span className="mt-auto text-sm font-medium text-teal-800 dark:text-teal-300">
-        {cta} <span className="inline-block transition-transform group-hover:translate-x-1">→</span>
-      </span>
-    </Link>
   );
 }
