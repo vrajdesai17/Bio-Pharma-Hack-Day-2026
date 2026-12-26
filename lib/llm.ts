@@ -252,7 +252,7 @@ function reconcileVerdict(
 
 // Code-enforced backstop for the calibration rules in JUDGE_SYSTEM_PROMPT — those are instructions
 // the model can still ignore on any given call. This runs regardless of what the model actually did.
-function applyConfidenceGuardrails(
+export function applyConfidenceGuardrails(
   verdict: TrialMatch["verdict"],
   rawConfidence: number,
   citationVerified: boolean,
