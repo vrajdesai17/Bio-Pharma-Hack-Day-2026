@@ -7,12 +7,16 @@ Built for Pharma Hack Day (AWS Builder Loft, SF). Problem statement: treatment o
 ## Screenshots
 
 <p float="left">
-  <img src="docs/screenshots/landing.png" width="49%" />
-  <img src="docs/screenshots/landscape-overview.png" width="49%" />
+  <img src="docs/screenshots/landing.png" width="49%" alt="Home page with search and an example match result" />
+  <img src="docs/screenshots/landscape-overview.png" width="49%" alt="Treatment landscape for pancreatic cancer: trial counts and status breakdown" />
 </p>
 <p float="left">
-  <img src="docs/screenshots/landscape-trials.png" width="49%" />
-  <img src="docs/screenshots/match-form.png" width="49%" />
+  <img src="docs/screenshots/landscape-trials.png" width="49%" alt="Clickable phase chart with a searchable, filterable list of recruiting trials" />
+  <img src="docs/screenshots/match-form.png" width="49%" alt="Matcher form where a patient describes their situation in plain language" />
+</p>
+<p float="left">
+  <img src="docs/screenshots/help-playground.png" width="49%" alt="Help page playground that runs the real confidence guardrails live" />
+  <img src="docs/screenshots/tracked.png" width="49%" alt="Tracked trials page" />
 </p>
 
 ## Why
