@@ -7,11 +7,16 @@ import type { PatientProfile, TrialMatch, MissingInfoItem } from "@/lib/llm";
 import type { Trial, TrialLocation } from "@/lib/clinicaltrials";
 import { snapshotFromTrial } from "@/lib/trialDiff";
 import { trackTrial, getTrackedTrials } from "@/lib/tracking";
+import {
+  getSavedSearch,
+  saveSearch,
+  searchKey,
+  type EligibilityResults,
+  type MatchResult,
+  type SimplifyResult,
+} from "@/lib/matchCache";
 import { HelpLink } from "@/components/HelpLink";
 import { findNearbyLocation, applyTrialFilters, DEFAULT_FILTERS, type TrialFilters } from "@/lib/trialFilters";
-
-type MatchResult = { condition: string; profile: PatientProfile; stubbed: boolean };
-type EligibilityResult = { trial: Trial; match: TrialMatch };
 
 function formatLocation(loc: TrialLocation): string {
   return [loc.city, loc.state || loc.country].filter(Boolean).join(", ");
@@ -45,8 +50,16 @@ function formatFieldValue(value: PatientProfile[keyof PatientProfile]): string {
   return String(value);
 }
 
+// Rounded pill for the actions on a trial card; filled in while the section it opens is showing.
+function actionPill(active: boolean): string {
+  return `rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 motion-reduce:transition-none ${
+    active
+      ? "border-teal-800 bg-teal-800 text-white dark:border-teal-400 dark:bg-teal-400 dark:text-teal-950"
+      : "border-teal-200 bg-teal-50 text-teal-900 hover:border-teal-400 hover:bg-teal-100 dark:border-teal-800/60 dark:bg-teal-950/40 dark:text-teal-100 dark:hover:bg-teal-900/50"
+  }`;
+}
+
 type LanguageMode = "original" | "standard" | "simple";
-type SimplifyResult = { criteria: string[]; standard: string[]; simple: string[] };
 type CacheEntry<T> = T | "loading" | "error";
 
 function resolveText(mode: LanguageMode, originalText: string, cache: CacheEntry<SimplifyResult> | undefined): string {
@@ -72,15 +85,17 @@ function MatchForm() {
     setTrackedIds((prev) => new Set(prev).add(trial.nctId));
   }
 
-  const [eligibility, setEligibility] = useState<{ results: EligibilityResult[]; trialsConsidered: number } | null>(
-    null
-  );
+  // The text the current results are for. The form can be edited afterwards, so it isn't reliable.
+  const [submittedText, setSubmittedText] = useState("");
+  const [eligibility, setEligibility] = useState<EligibilityResults | null>(null);
+  const [fromSaved, setFromSaved] = useState(false);
   // When the current results arrived. Date filters ("updated recently", "started recently")
   // measure from this fixed time, so re-renders don't shift the cutoff.
   const [resultsAt, setResultsAt] = useState(0);
   const [eligibilityLoading, setEligibilityLoading] = useState(false);
   const [eligibilityError, setEligibilityError] = useState<string | null>(null);
   const [expandedTrials, setExpandedTrials] = useState<Set<string>>(new Set());
+  const [expandedArguments, setExpandedArguments] = useState<Set<string>>(new Set());
   const [expandedCriteria, setExpandedCriteria] = useState<Set<string>>(new Set());
   const [expandedMissingInfo, setExpandedMissingInfo] = useState<Set<string>>(new Set());
   const [languageMode, setLanguageMode] = useState<Record<string, LanguageMode>>({});
@@ -111,6 +126,10 @@ function MatchForm() {
       });
       if (!res.ok) throw new Error();
       const data: SimplifyResult = await res.json();
+      if (result) {
+        const key = searchKey(result.condition, submittedText);
+        saveSearch(key, { simplified: { ...getSavedSearch(key)?.simplified, [nctId]: data } });
+      }
       setSimplifiedCache((prev) => ({ ...prev, [nctId]: data }));
     } catch {
       setSimplifiedCache((prev) => ({ ...prev, [nctId]: "error" }));
@@ -141,27 +160,83 @@ function MatchForm() {
       });
       if (!res.ok) throw new Error();
       const data: { items: MissingInfoItem[] } = await res.json();
+      if (result) {
+        const key = searchKey(result.condition, submittedText);
+        saveSearch(key, { missingInfo: { ...getSavedSearch(key)?.missingInfo, [nctId]: data.items } });
+      }
       setMissingInfoCache((prev) => ({ ...prev, [nctId]: data.items }));
     } catch {
       setMissingInfoCache((prev) => ({ ...prev, [nctId]: "error" }));
     }
   }
 
-  const canSubmit = condition.trim().length > 0 && profile.trim().length > 0 && !loading;
+  const canSubmit = condition.trim().length > 0 && profile.trim().length > 0 && !loading && !eligibilityLoading;
 
-  async function findMatchingTrials() {
+  async function extractPatientProfile() {
+    const profileText = profile.trim();
+    const key = searchKey(condition, profileText);
+    // Clear the last search first, so one patient's results never show under another's profile.
+    setResult(null);
+    setEligibility(null);
+    setEligibilityError(null);
+    setError(null);
+    setSubmittedText(profileText);
+
+    const saved = getSavedSearch(key)?.result;
+    if (saved) {
+      setResult(saved);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/match", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ condition: condition.trim(), profileText }),
+      });
+      if (!res.ok) throw new Error();
+      const data: MatchResult = await res.json();
+      setResult(data);
+      if (!data.stubbed) saveSearch(key, { result: data });
+    } catch {
+      setError("Something went wrong extracting your profile. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Shows the saved results for this search if there are any. `runAgain` skips them.
+  async function findMatchingTrials(runAgain: boolean) {
     if (!result || result.stubbed) return;
+    const key = searchKey(result.condition, submittedText);
+    const saved = runAgain ? undefined : getSavedSearch(key);
+    if (saved?.eligibility) {
+      setEligibility(saved.eligibility);
+      setResultsAt(saved.resultsAt ?? 0);
+      setSimplifiedCache(saved.simplified ?? {});
+      setMissingInfoCache(saved.missingInfo ?? {});
+      setFromSaved(true);
+      return;
+    }
+
     setEligibilityLoading(true);
     setEligibilityError(null);
     try {
       const res = await fetch("/api/eligibility", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ condition: result.condition, profileText: profile.trim(), profile: result.profile }),
+        body: JSON.stringify({ condition: result.condition, profileText: submittedText, profile: result.profile }),
       });
       if (!res.ok) throw new Error();
-      setEligibility(await res.json());
-      setResultsAt(Date.now());
+      const data: EligibilityResults = await res.json();
+      const now = Date.now();
+      setEligibility(data);
+      setResultsAt(now);
+      setSimplifiedCache({});
+      setMissingInfoCache({});
+      setFromSaved(false);
+      saveSearch(key, { eligibility: data, resultsAt: now, simplified: {}, missingInfo: {} });
     } catch {
       setEligibilityError("Something went wrong checking trial eligibility. Try again.");
     } finally {
@@ -170,7 +245,8 @@ function MatchForm() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-6 py-16">
+    <div className="mx-auto w-full max-w-7xl px-6 py-16">
+      <div className="mx-auto max-w-2xl">
       <div className="flex items-center justify-between">
         <Link href="/" className="text-sm text-teal-800/70 hover:text-teal-700 hover:underline dark:text-teal-300/70 dark:hover:text-teal-200">
           ← Back
@@ -201,25 +277,9 @@ function MatchForm() {
 
       <form
         className="mt-8 flex flex-col gap-5"
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          if (!canSubmit) return;
-          setLoading(true);
-          setError(null);
-          try {
-            const res = await fetch("/api/match", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ condition: condition.trim(), profileText: profile.trim() }),
-            });
-            if (!res.ok) throw new Error();
-            const data: MatchResult = await res.json();
-            setResult(data);
-          } catch {
-            setError("Something went wrong extracting your profile. Try again.");
-          } finally {
-            setLoading(false);
-          }
+          if (canSubmit) extractPatientProfile();
         }}
       >
         <label className="flex flex-col gap-1.5">
@@ -293,7 +353,7 @@ function MatchForm() {
 
           {!result.stubbed && (
             <button
-              onClick={findMatchingTrials}
+              onClick={() => findMatchingTrials(false)}
               disabled={eligibilityLoading}
               className="mt-5 rounded-full bg-teal-800 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-teal-900 hover:shadow-md active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-teal-400 dark:text-teal-950 dark:hover:bg-teal-300"
             >
@@ -306,6 +366,7 @@ function MatchForm() {
       {eligibilityError && (
         <p className="mt-6 text-sm text-red-600 dark:text-red-400">{eligibilityError}</p>
       )}
+      </div>
 
       {eligibility && (
         <div className="mt-8">
@@ -319,6 +380,18 @@ function MatchForm() {
             result below. Confidence reflects how sure the judge is in <em>this assessment</em>, not
             the odds of enrolling or a treatment working.
           </p>
+          {fromSaved && (
+            <p className="mt-2 text-xs text-teal-900/60 dark:text-teal-200/60">
+              Saved result from {new Date(resultsAt).toLocaleString()}. Trials may have changed since.{" "}
+              <button
+                onClick={() => findMatchingTrials(true)}
+                disabled={eligibilityLoading}
+                className="underline hover:text-teal-700 disabled:opacity-40 dark:hover:text-teal-100"
+              >
+                {eligibilityLoading ? "Checking trials…" : "Run again"}
+              </button>
+            </p>
+          )}
 
           {(() => {
             const patientLocation = result?.profile.location ?? null;
@@ -412,13 +485,14 @@ function MatchForm() {
                   Showing {filtered.length} of {eligibility.results.length} trials
                 </p>
 
-                <ul className="mt-4 flex flex-col gap-4">
+                <ul className="mt-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {filtered.map(({ trial, match }) => {
                     const meta = VERDICT_META[match.verdict];
                     const nearby = findNearbyLocation(patientLocation, trial.locations);
               const mode = languageMode[trial.nctId] ?? "original";
               const langCache = simplifiedCache[trial.nctId];
               const missingInfo = missingInfoCache[trial.nctId];
+              const showArguments = expandedArguments.has(trial.nctId);
               return (
                 <li
                   key={trial.nctId}
@@ -448,14 +522,21 @@ function MatchForm() {
                   <h3 className="mt-2 font-medium text-teal-950 dark:text-teal-50">{trial.title}</h3>
 
                   <div className="mt-3 flex flex-col gap-1.5 text-sm">
-                    <p className="text-teal-950/70 dark:text-teal-100/70">
+                    <p className={`text-teal-950/70 dark:text-teal-100/70 ${showArguments ? "" : "line-clamp-3"}`}>
                       <span className="font-medium text-green-700 dark:text-green-400">FOR: </span>
                       {match.forArgument}
                     </p>
-                    <p className="text-teal-950/70 dark:text-teal-100/70">
+                    <p className={`text-teal-950/70 dark:text-teal-100/70 ${showArguments ? "" : "line-clamp-3"}`}>
                       <span className="font-medium text-rose-600 dark:text-rose-400">AGAINST: </span>
                       {match.againstArgument}
                     </p>
+                    <button
+                      onClick={() => toggleInSet(expandedArguments, setExpandedArguments, trial.nctId)}
+                      aria-expanded={showArguments}
+                      className="self-start text-xs text-teal-800/70 underline hover:text-teal-700 dark:text-teal-300/70 dark:hover:text-teal-100"
+                    >
+                      {showArguments ? "Show less" : "Read both arguments in full"}
+                    </button>
                     <p className="text-teal-950/85 dark:text-teal-100">
                       <span className="font-medium">JUDGE: </span>
                       {match.reasoning}
@@ -520,41 +601,44 @@ function MatchForm() {
                     </p>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-4">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-teal-100 pt-4 dark:border-teal-900/40">
                     <a
                       href={trial.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-block text-sm text-teal-800/70 hover:text-teal-700 hover:underline dark:text-teal-300/70 dark:hover:text-teal-200"
+                      className={actionPill(false)}
                     >
-                      {trial.nctId} on ClinicalTrials.gov ↗
+                      View on ClinicalTrials.gov ↗
                     </a>
                     <button
                       onClick={() => toggleInSet(expandedTrials, setExpandedTrials, trial.nctId)}
-                      className="text-sm text-teal-800/70 hover:text-teal-700 hover:underline dark:text-teal-300/70 dark:hover:text-teal-200"
+                      aria-expanded={expandedTrials.has(trial.nctId)}
+                      className={actionPill(expandedTrials.has(trial.nctId))}
                     >
-                      {expandedTrials.has(trial.nctId) ? "Hide full criteria" : "Show full eligibility criteria"}
+                      Full criteria {expandedTrials.has(trial.nctId) ? "▴" : "▾"}
                     </button>
                     <button
                       onClick={() => toggleInSet(expandedCriteria, setExpandedCriteria, trial.nctId)}
-                      className="text-sm text-teal-800/70 hover:text-teal-700 hover:underline dark:text-teal-300/70 dark:hover:text-teal-200"
+                      aria-expanded={expandedCriteria.has(trial.nctId)}
+                      className={actionPill(expandedCriteria.has(trial.nctId))}
                     >
-                      {expandedCriteria.has(trial.nctId) ? "Hide criterion breakdown" : "Show criterion-by-criterion breakdown"}
+                      Rule-by-rule check {expandedCriteria.has(trial.nctId) ? "▴" : "▾"}
                     </button>
                     <button
                       onClick={() => toggleMissingInfo(trial.nctId, trial, match.criteria, result?.profile)}
-                      className="text-sm text-teal-800/70 hover:text-teal-700 hover:underline dark:text-teal-300/70 dark:hover:text-teal-200"
+                      aria-expanded={expandedMissingInfo.has(trial.nctId)}
+                      className={actionPill(expandedMissingInfo.has(trial.nctId))}
                     >
-                      {expandedMissingInfo.has(trial.nctId) ? "Hide what's missing" : "What's still missing?"}
+                      What&apos;s still missing? {expandedMissingInfo.has(trial.nctId) ? "▴" : "▾"}
                     </button>
                     {trackedIds.has(trial.nctId) ? (
-                      <span className="text-sm text-teal-700 dark:text-teal-400">✓ Tracking</span>
+                      <span className="px-3 py-1.5 text-xs font-medium text-teal-700 dark:text-teal-400">✓ Tracking</span>
                     ) : (
                       <button
                         onClick={() => handleTrack(trial, result?.condition ?? condition)}
-                        className="text-sm text-teal-800/70 hover:text-teal-700 hover:underline dark:text-teal-300/70 dark:hover:text-teal-200"
+                        className={actionPill(false)}
                       >
-                        Track this trial
+                        + Track this trial
                       </button>
                     )}
                   </div>
